@@ -221,11 +221,22 @@ def missing_assets(osname, builder, tag, fetch):
                 and append and isinstance(append, str)):
             missing.append(vm + ".profile.json (microvm without "
                            "kernel_asset/kernel_append)")
-        else:
-            try:
-                fetch(base + kernel, method="HEAD")
-            except FetchError:
-                missing.append(kernel)
+            return missing
+    # Any other sidecar the profile names comes from the release-files job
+    # too: the kernel of a guest with no firmware to boot its disk (netbsd
+    # alpha) and a firmware newer than the host QEMU's (netbsd powerpc's
+    # OpenBIOS). anyvm.py cannot start the guest without either.
+    for key in ("kernel_asset", "bios_asset"):
+        name = profile.get(key)
+        if not name:
+            continue
+        if not isinstance(name, str):
+            missing.append(vm + ".profile.json (%s is not a name)" % key)
+            continue
+        try:
+            fetch(base + name, method="HEAD")
+        except FetchError:
+            missing.append(name)
     return missing
 
 
@@ -286,7 +297,7 @@ def plan_new_confs(index, builder):
         if not fn.endswith(".conf") or fn == "default.release.conf":
             continue
         m = re.match(r"^(.*?)(-(aarch64|riscv64|powerpc64|sparc64|ppc64le"
-                     r"|s390x|loongarch64|i386))?\.conf$", fn)
+                     r"|s390x|loongarch64|i386|powerpc|alpha))?\.conf$", fn)
         arch = m.group(3) or "x86_64"
         by_arch.setdefault(arch, []).append(fn[:-len(".conf")])
     plan = []
@@ -319,7 +330,7 @@ def plan_new_confs(index, builder):
 
 def _strip_arch(tag):
     m = re.match(r"^(.*?)-(aarch64|riscv64|powerpc64|sparc64|ppc64le"
-                 r"|s390x|loongarch64|i386)$", tag)
+                 r"|s390x|loongarch64|i386|powerpc|alpha)$", tag)
     return m.group(1) if m else tag
 
 

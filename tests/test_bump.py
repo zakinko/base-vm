@@ -336,6 +336,34 @@ class TestGates(BumpCase):
             self.assertEqual(bump._fetch("https://release.test/a"), b"body")
         self.assertEqual(seen, ["HEAD", "HEAD", "GET", "GET"])
 
+    def test_kernel_and_bios_sidecars_gate_non_microvm(self):
+        # netbsd alpha boots a kernel asset on clipper, netbsd powerpc a
+        # firmware asset on mac99; neither profile is machine_type=microvm.
+        alpha = json.dumps({"machine_type": "clipper",
+                            "kernel_asset": "demo-11.1-alpha-kernel",
+                            "kernel_append": "root=/dev/wd0a"}).encode()
+        ppc = json.dumps({"machine_type": "mac99",
+                          "bios_asset": "openbios-ppc"}).encode()
+        fetch = Fetch({
+            "demo-11.1-alpha.qcow2.zst": b"ok",
+            "demo-11.1-alpha.profile.json": alpha,
+            "demo-11.1-powerpc.qcow2.zst": b"ok",
+            "demo-11.1-powerpc.profile.json": ppc,
+        })
+        self.assertEqual(
+            bump.missing_assets("demo", "2.2.9", "11.1-alpha", fetch),
+            ["demo-11.1-alpha-kernel"])
+        self.assertEqual(
+            bump.missing_assets("demo", "2.2.9", "11.1-powerpc", fetch),
+            ["openbios-ppc"])
+        fetch = Fetch({
+            "demo-11.1-powerpc.qcow2.zst": b"ok",
+            "demo-11.1-powerpc.profile.json": ppc,
+            "openbios-ppc": b"ok",
+        })
+        self.assertEqual(
+            bump.missing_assets("demo", "2.2.9", "11.1-powerpc", fetch), [])
+
     def test_microvm_kernel_missing(self):
         # netbsd v2.2.8: image and profile up, no 11.1-microvm kernel
         fetch = Fetch({
