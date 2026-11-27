@@ -95,7 +95,8 @@ function parseConfig(filePath, initialEnv = {}) {
 // .github/tpl/generate.tpl.yml, the arch matrix in .github/tpl/test.tpl.yml,
 // and the two arch regexes in bump.py.
 const CONF_ARCHES = [
-  "aarch64", "riscv64", "powerpc64", "sparc64", "ppc64le", "s390x", "i386", "loongarch64"
+  "aarch64", "riscv64", "powerpc64", "sparc64", "ppc64le", "s390x", "i386", "loongarch64",
+  "powerpc", "alpha"
 ];
 
 // Split one release component into the pieces a human compares: runs of digits
@@ -595,7 +596,10 @@ async function install(arch, sync, builderVersion, debug, disableCache) {
         }
       }
       pkgs.push(miscPkg, "u-boot-qemu", "ipxe-qemu", "seabios");
-      if (arch === 'powerpc64' || arch === 'ppc64' || arch === 'ppc64le') {
+      // powerpc is NetBSD/macppc on mac99 (qemu-system-ppc, same package);
+      // alpha is in qemu-system-misc, pushed above.
+      if (arch === 'powerpc64' || arch === 'ppc64' || arch === 'ppc64le' ||
+          arch === 'powerpc') {
         pkgs.push("qemu-system-ppc");
       } else if (arch === 'sparc64' || arch === 'sparc') {
         pkgs.push("qemu-system-sparc");
